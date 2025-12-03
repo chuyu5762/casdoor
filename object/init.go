@@ -35,6 +35,10 @@ func InitDb() {
 		initBuiltInLdap()
 	}
 
+	// ========== UAC 改造：初始化全局用户池组织 ==========
+	initUserOrganization()
+	// ========== UAC 改造结束 ==========
+
 	existed = initBuiltInApiModel()
 	if !existed {
 		initBuiltInApiAdapter()
@@ -122,6 +126,49 @@ func initBuiltInOrganization() bool {
 
 	return false
 }
+
+// ========== UAC 改造：初始化全局用户池组织 ==========
+func initUserOrganization() bool {
+	organization, err := getOrganization("admin", "user")
+	if err != nil {
+		panic(err)
+	}
+
+	if organization != nil {
+		return true
+	}
+
+	organization = &Organization{
+		Owner:              "admin",
+		Name:               "user",
+		CreatedTime:        util.GetCurrentTime(),
+		DisplayName:        "用户池",
+		WebsiteUrl:         "https://example.com",
+		Favicon:            fmt.Sprintf("%s/img/casbin/favicon.ico", conf.GetConfigString("staticBaseUrl")),
+		PasswordType:       "plain",
+		PasswordOptions:    []string{"AtLeast6"},
+		CountryCodes:       []string{"US", "ES", "FR", "DE", "GB", "CN", "JP", "KR", "VN", "ID", "SG", "IN"},
+		DefaultAvatar:      fmt.Sprintf("%s/img/casbin.svg", conf.GetConfigString("staticBaseUrl")),
+		UserTypes:          []string{},
+		Tags:               []string{},
+		Languages:          []string{"en", "zh", "es", "fr", "de", "id", "ja", "ko", "ru", "vi", "pt"},
+		InitScore:          2000,
+		AccountItems:       getBuiltInAccountItems(),
+		EnableSoftDeletion: false,
+		IsProfilePublic:    false,
+		UseEmailAsUsername: false,
+		EnableTour:         false,
+		IsIsolated:         false, // 全局用户池不隔离
+	}
+	_, err = AddOrganization(organization)
+	if err != nil {
+		panic(err)
+	}
+
+	return false
+}
+
+// ========== UAC 改造结束 ==========
 
 func initBuiltInUser() {
 	user, err := getUser("built-in", "admin")

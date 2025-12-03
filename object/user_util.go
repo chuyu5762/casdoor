@@ -38,7 +38,19 @@ func GetUserByField(organizationName string, field string, value string) (*User,
 		return nil, nil
 	}
 
-	user := User{Owner: organizationName}
+	// ========== UAC 改造：根据组织配置决定用户池 ==========
+	// 获取组织配置，决定从哪个用户池查询
+	targetOrg := organizationName
+	if organizationName != "user" && organizationName != "built-in" {
+		org, _ := getOrganization("admin", organizationName)
+		if org != nil && !org.IsIsolated {
+			// 非独立用户池：从 user 组织（全局用户池）查询
+			targetOrg = "user"
+		}
+	}
+	// ========== UAC 改造结束 ==========
+
+	user := User{Owner: targetOrg}
 	existed, err := ormer.Engine.Where(fmt.Sprintf("%s=?", strings.ToLower(field)), value).Get(&user)
 	if err != nil {
 		return nil, err

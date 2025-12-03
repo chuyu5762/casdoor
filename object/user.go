@@ -955,6 +955,18 @@ func AddUser(user *User, lang string) (bool, error) {
 		user.Name = util.GetRandomName()
 	}
 
+	// ========== UAC 改造：根据组织配置决定用户归属 ==========
+	// 获取原始组织配置
+	originalOrg, err := getOrganization("admin", user.Owner)
+	if err != nil {
+		return false, err
+	}
+	// 如果组织不是独立用户池，用户注册到 user 组织（全局用户池）
+	if originalOrg != nil && !originalOrg.IsIsolated && user.Owner != "user" && user.Owner != "built-in" {
+		user.Owner = "user"
+	}
+	// ========== UAC 改造结束 ==========
+
 	organization, err := GetOrganizationByUser(user)
 	if err != nil {
 		return false, err

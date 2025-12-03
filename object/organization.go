@@ -94,6 +94,12 @@ type Organization struct {
 	UserBalance     float64 `json:"userBalance"`
 	BalanceCredit   float64 `json:"balanceCredit"`
 	BalanceCurrency string  `xorm:"varchar(100)" json:"balanceCurrency"`
+
+	// ========== UAC 扩展：用户池配置 ==========
+	// IsIsolated 是否使用独立用户池
+	// false (默认): 使用全局用户池 (user 组织)，所有站点共享用户
+	// true: 独立用户池，用户只属于这个组织
+	IsIsolated bool `xorm:"bool default false" json:"isIsolated"`
 }
 
 func GetOrganizationCount(owner, name, field, value string) (int64, error) {

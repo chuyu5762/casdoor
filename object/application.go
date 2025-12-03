@@ -682,9 +682,15 @@ func UpdateApplication(id string, application *Application, isGlobalAdmin bool, 
 		return false, err
 	}
 
-	if application.IsShared == true && application.Organization != "built-in" {
-		return false, fmt.Errorf("only applications belonging to built-in organization can be shared")
+	// ========== UAC 改造：去掉 built-in 限制，改为检查 IsIsolated ==========
+	// 独立用户池的组织不能有共享应用
+	if application.IsShared == true {
+		org, _ := getOrganization("admin", application.Organization)
+		if org != nil && org.IsIsolated {
+			return false, fmt.Errorf("isolated organization cannot have shared applications")
+		}
 	}
+	// ========== UAC 改造结束 ==========
 
 	for _, providerItem := range application.Providers {
 		providerItem.Provider = nil
